@@ -1,4 +1,3 @@
-
 WITH selected_ingredients AS (
     SELECT DISTINCT UNNEST(
         CAST(:ingredient_ids AS BIGINT[])
