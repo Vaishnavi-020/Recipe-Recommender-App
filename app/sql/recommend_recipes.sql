@@ -1,11 +1,22 @@
+
 WITH selected_ingredients AS (
     SELECT DISTINCT UNNEST(
         CAST(:ingredient_ids AS BIGINT[])
     ) AS ingredient_id
 ),
 
+-- Step 1: Identify recipes containing selected ingredients
+candidate_recipes AS (
+    SELECT DISTINCT recipe_id
+    FROM recipe_ingredient
+    WHERE ingredient_id = ANY(
+        CAST(:ingredient_ids AS BIGINT[])
+    )
+),
+
+-- Step 2: Process ingredients only for candidate recipes
 recipe_matches AS (
-    SELECT DISTINCT
+    SELECT
         r.recipe_id,
         r.recipe_title,
         i.ingredient_id,
@@ -18,7 +29,10 @@ recipe_matches AS (
             ELSE FALSE
         END AS is_matched
 
-    FROM recipes r
+    FROM candidate_recipes cr
+
+    JOIN recipes r
+        ON cr.recipe_id = r.recipe_id
 
     JOIN recipe_ingredient ri
         ON r.recipe_id = ri.recipe_id
@@ -33,6 +47,7 @@ recipe_matches AS (
         ON i.ingredient_id = si.ingredient_id
 ),
 
+-- Step 3: Calculate recommendation statistics
 recipe_summary AS (
     SELECT
         recipe_id,
@@ -48,7 +63,6 @@ recipe_summary AS (
             WHERE is_matched = FALSE
         ) AS missing_count,
 
-        -- Original unweighted percentage
         ROUND(
             100.0 * COUNT(*) FILTER (
                 WHERE is_matched = TRUE
@@ -56,15 +70,12 @@ recipe_summary AS (
             2
         ) AS match_percentage,
 
-        -- Sum of weights for matched ingredients
         SUM(idf_weight) FILTER (
             WHERE is_matched = TRUE
         ) AS matched_weight,
 
-        -- Sum of weights for all recipe ingredients
         SUM(idf_weight) AS total_weight,
 
-        -- New IDF-weighted match percentage
         ROUND(
             100.0 *
             COALESCE(
@@ -100,6 +111,7 @@ recipe_summary AS (
     ) > 0
 )
 
+-- Step 4: Rank and paginate
 SELECT
     *,
     COUNT(*) OVER() AS total

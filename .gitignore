@@ -22,3 +22,5 @@ temp_uploads/
 
 # pkl files
 *.pkl
+
+.env.docker
