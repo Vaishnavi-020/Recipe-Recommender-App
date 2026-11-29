@@ -625,7 +625,7 @@ Recommendation diversity and dataset coverage may be limited in the demo version
 
 - GitHub: [Vaishnavi-020](https://github.com/Vaishnavi-020)
 - Docker Hub: [vaishnavi0020](https://hub.docker.com/u/vaishnavi0020)
-- Linkedin: [Vaishnavi-Sinha] (https://www.linkedin.com/in/vaishnavi-sinha-v2005/)
+- Linkedin: [Vaishnavi Sinha](https://www.linkedin.com/in/vaishnavi-sinha-v2005/)
 
 ---
 
