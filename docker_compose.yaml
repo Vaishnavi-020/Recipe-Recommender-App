@@ -1,0 +1,36 @@
+services:
+  db:
+    image: vaishnavi0020/recipe_data:1.0
+    container_name: recipe_db
+
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: demo_password
+      POSTGRES_DB: recipe_demo
+
+    volumes:
+      - postgres_data:/var/lib/postgresql
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d recipe_demo"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  backend:
+    image: vaishnavi0020/recipe-recommendation:1.0
+    container_name: recipe_backend
+
+    ports:
+      - "8000:8000"
+
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:demo_password@db:5432/recipe_demo
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:

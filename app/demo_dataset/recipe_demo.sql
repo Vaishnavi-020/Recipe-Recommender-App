@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict DKliXH4uTKLUT95paeB6DKfsBzFCc2sAYK4ogH8NXDMKhBA3ul2wb5hnTzba4dM
+\restrict zVwxjR6ZpuvKRbiZvgJIB0MsXkdphKAjpVkVIgC2fUYvcFnL26szBQnd3BcgBEd
 
 -- Dumped from database version 18.6
 -- Dumped by pg_dump version 18.6
@@ -2005,5 +2005,5 @@ REFRESH MATERIALIZED VIEW public.ingredient_statistics;
 -- PostgreSQL database dump complete
 --
 
-\unrestrict DKliXH4uTKLUT95paeB6DKfsBzFCc2sAYK4ogH8NXDMKhBA3ul2wb5hnTzba4dM
+\unrestrict zVwxjR6ZpuvKRbiZvgJIB0MsXkdphKAjpVkVIgC2fUYvcFnL26szBQnd3BcgBEd
 
