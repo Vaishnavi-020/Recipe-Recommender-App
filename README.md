@@ -618,26 +618,6 @@ Recommendation diversity and dataset coverage may be limited in the demo version
 
 ---
 
-## 👩‍💻 Author
-
-**Vaishnavi**
-
-- GitHub: [Vaishnavi-020](## 🚀 Future Improvements
-
-- Introduce ingredient substitution recommendations.
-- Add ingredient category-based matching.
-- Implement configurable weights for essential and optional ingredients.
-- Add dietary preference and allergy-based filtering.
-- Introduce recipe recommendation quality evaluation metrics.
-- Compare weighted recommendations against baseline ingredient-count matching.
-- Benchmark database query performance.
-- Implement Redis-based caching.
-- Expand automated test coverage.
-- Add CI/CD pipelines using GitHub Actions.
-- Deploy the application to a cloud platform.
-- Improve frontend responsiveness and user experience.
-
----
 
 ## 👩‍💻 Author
 
