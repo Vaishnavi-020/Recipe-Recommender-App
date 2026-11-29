@@ -1,0 +1,56 @@
+alias_id,ingredient_id,alias_name
+1,1,indian cottage cheese
+2,2,pyaaz
+3,2,pyaz
+4,3,tamatar
+5,12,aloo
+6,13,jeera
+7,6,namak
+8,7,cooking oil
+9,5,haldi
+10,20,poha
+11,36,besan
+12,32,brinjal
+13,32,baingan
+14,30,bhindi
+15,30,lady finger
+16,22,chana
+17,22,garbanzo beans
+18,34,rajma
+19,26,matar
+20,25,palak
+21,48,methi
+22,8,dhania leaves
+23,8,cilantro
+24,23,adrak
+25,19,lahsun
+26,45,curd
+27,45,dahi
+28,37,suji
+29,37,rava
+30,15,chawal
+31,35,masoor dal
+32,60,arhar dal
+33,41,nariyal
+34,16,rai
+35,17,kadi patta
+36,10,nimbu
+37,4,hari mirch
+38,4,green chili
+39,33,gobi
+40,29,patta gobi
+41,27,gajar
+42,43,chukandar
+43,42,kaddu
+44,44,kheera
+45,21,groundnuts
+46,50,doodh
+47,57,chini
+48,58,elaichi
+49,11,kali mirch
+50,47,atta
+51,9,pudina
+52,61,imli
+53,62,moringa pod
+54,31,dhania powder
+55,46,ground cumin

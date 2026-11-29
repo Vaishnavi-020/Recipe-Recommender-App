@@ -24,5 +24,3 @@ temp_uploads/
 *.pkl
 
 .env.docker
-
-demo_dataset/
