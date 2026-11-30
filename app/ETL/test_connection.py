@@ -1,10 +1,8 @@
-import os
-from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
+from app.config import DATABASE_URL
 
-load_dotenv()
 
-database_url = os.getenv("DATABASE_URL")
+database_url = DATABASE_URL
 
 # Check whether the environment variable was loaded
 assert database_url, "DATABASE_URL was not found!"

@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+import app.models
 from app.routers.search_ingredeint import router as ingredient_router
 from app.routers.recommendation import router as recommender_router
 from fastapi.middleware.cors import CORSMiddleware

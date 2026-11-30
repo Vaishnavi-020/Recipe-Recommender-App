@@ -6,6 +6,8 @@ from app.models.recipe import Recipe
 from app.models.ingredients import Ingredients
 from app.models.alias_names import AliasNames
 from app.models.recipe_ingredients import RecipeIngredient
+from app.models.liked_recipes import UserLikedRecipes
+from app.models.users import Users
 
 
 # Create tables that don't already exist.

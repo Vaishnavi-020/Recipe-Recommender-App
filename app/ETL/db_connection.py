@@ -1,11 +1,8 @@
 from sqlalchemy import create_engine
-import os
-from dotenv import load_dotenv
 from sqlalchemy.orm import sessionmaker
+from app.config import DATABASE_URL
 
-load_dotenv()
-
-database_url=os.getenv("DATABASE_URL")
+database_url=DATABASE_URL
 
 if not database_url:
     raise ValueError("DATABASE_URL not found in .env file")

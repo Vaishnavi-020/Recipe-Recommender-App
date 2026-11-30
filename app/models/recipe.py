@@ -15,4 +15,5 @@ class Recipe(Base):
 
     recipe_ingredients=relationship("RecipeIngredient",
                                     back_populates='recipe')
-    
+
+    liked_recipes=relationship("UserLikedRecipes",back_populates='recipe',cascade='all,delete-orphan')
