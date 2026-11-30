@@ -10,3 +10,5 @@ pytest-cov
 httpx
 python-jose
 passlib
+pydantic[email]
+argon2_cffi
