@@ -1,11 +1,12 @@
 from fastapi import HTTPException,Depends
+from fastapi.security import OAuth2PasswordRequestForm
 from app.ETL.db_connection import get_db
-from app.schemas.auth_schema import UserCreate,UserResponse
+from app.schemas.auth_schema import UserCreate
 from sqlalchemy.orm import Session
 from app.models import Users
 from app.config import ACCESS_TOKEN_EXPIRE_MINUTES
 from datetime import timedelta
-from app.auth.security import create_access_token,hash_password
+from app.auth.security import create_access_token,hash_password,verify_password
 
 def signup_service(user:UserCreate,db:Session=Depends(get_db)):
     try:
@@ -39,3 +40,18 @@ def signup_service(user:UserCreate,db:Session=Depends(get_db)):
     except Exception:
         db.rollback()
         raise
+
+def login_service(form_data:OAuth2PasswordRequestForm,db:Session=Depends(get_db)):
+    user=db.query(Users).filter(Users.email==form_data.username).first()
+    if user and verify_password(form_data.password,user.hashed_password):
+        access_token=create_access_token({'sub':str(user.user_id)},
+                                         expires_delta=timedelta(minutes=30))
+        return {'access_token':access_token,
+                'token_type':'bearer',
+                'user':{
+                    'user_id':user.user_id,
+                    'username':user.username,
+                    'email':user.email
+                }}
+    raise HTTPException(status_code=401,
+                        detail='Email and Password does not match')
