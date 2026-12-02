@@ -1,4 +1,3 @@
-
 from fastapi import APIRouter, Depends, HTTPException,Query
 from sqlalchemy.orm import Session
 
@@ -7,7 +6,9 @@ from app.schemas.recommendation_schema import (
     RecipeRecommendationRequest,
     RecipeRecommendationResponse,
 )
+from app.schemas.recipe_schema import Instructions
 from app.services.recipe_recommendation import recommend_recipes
+from app.services.recipe_instruction import get_instructions_service
 
 router = APIRouter(
     prefix="/recipes",
@@ -48,3 +49,8 @@ def get_recommendations(
         "selected_ingredient_ids": selected_ids,
         **results   # Dixtionary unpacking
     }
+
+
+@router.get('/instructions',response_model=Instructions)
+def get_instructions(recipe_id:int,db:Session=Depends(get_db)):
+    return get_instructions_service(recipe_id,db)
