@@ -1,4 +1,4 @@
-from fastapi import HTTPException,Depends
+from fastapi import HTTPException
 from fastapi.security import OAuth2PasswordRequestForm
 from app.ETL.db_connection import get_db
 from app.schemas.auth_schema import UserCreate
@@ -7,8 +7,9 @@ from app.models import Users
 from app.config import ACCESS_TOKEN_EXPIRE_MINUTES
 from datetime import timedelta
 from app.auth.security import create_access_token,hash_password,verify_password
+from app.auth.get_user import get_current_user
 
-def signup_service(user:UserCreate,db:Session=Depends(get_db)):
+def signup_service(user:UserCreate,db:Session):
     try:
         existing_user=db.query(Users).filter(Users.email==user.email).first()
         if existing_user:
@@ -41,7 +42,7 @@ def signup_service(user:UserCreate,db:Session=Depends(get_db)):
         db.rollback()
         raise
 
-def login_service(form_data:OAuth2PasswordRequestForm,db:Session=Depends(get_db)):
+def login_service(form_data:OAuth2PasswordRequestForm,db:Session):
     user=db.query(Users).filter(Users.email==form_data.username).first()
     if user and verify_password(form_data.password,user.hashed_password):
         access_token=create_access_token({'sub':str(user.user_id)},
@@ -55,3 +56,18 @@ def login_service(form_data:OAuth2PasswordRequestForm,db:Session=Depends(get_db)
                 }}
     raise HTTPException(status_code=401,
                         detail='Email and Password does not match')
+
+
+def get_profile_service(user:Users):
+    return {
+        'user_id':user.user_id,
+        'username':user.username,
+        'email':user.email,
+        'liked_recipes':[{
+            'recipe_id':item.recipe.recipe_id,
+            'recipe_title':item.recipe.recipe_title,
+            'cuisine':item.recipe.cuisine
+        }
+        for item in user.liked_recipes
+        ]
+    }
