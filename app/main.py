@@ -3,6 +3,7 @@ import app.models
 from app.routers.search_ingredeint import router as ingredient_router
 from app.routers.recommendation import router as recommender_router
 from app.routers.auth_routers import router as auth_router
+from app.routers.liked_recipe import router as like_router
 from fastapi.middleware.cors import CORSMiddleware
 
 app=FastAPI(title="Recipe Recommender API")
@@ -22,3 +23,4 @@ app.add_middleware(
 app.include_router(ingredient_router)
 app.include_router(recommender_router)
 app.include_router(auth_router)
+app.include_router(like_router)
