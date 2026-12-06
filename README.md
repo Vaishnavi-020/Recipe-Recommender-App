@@ -12,6 +12,14 @@ The system uses IDF-weighted ingredient matching, ingredient alias normalization
 
 The application is containerized using Docker and can be launched using Docker Compose without manually configuring the backend dependencies or PostgreSQL database.
 
+### Docker Hub Images
+
+| Service | Docker Hub Repository | Version |
+|---------|-----------------------|---------|
+| FastAPI Backend | [recipe-recommendation](https://hub.docker.com/repository/docker/vaishnavi0020/recipe-recommendation) | 1.0 |
+| PostgreSQL Database | [recipe_data](https://hub.docker.com/repository/docker/vaishnavi0020/recipe_data) | 1.0 |
+
+
 ---
 
 ## 📌 Project Overview
@@ -605,9 +613,6 @@ Recommendation diversity and dataset coverage may be limited in the demo version
 
 ## 🚀 Future Improvements
 
-- Signup and Login with JWT
-- Like/dislike and saved recipes, stored per user
-- protected endpoints and tests for auth
 - Keep per user preference score
 - RAG chatbot
 - Implement Redis-based caching.
