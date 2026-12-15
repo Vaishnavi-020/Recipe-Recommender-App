@@ -4,10 +4,7 @@ import pytest
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from fastapi.testclient import TestClient
 
-from app.main import app
-from app.ETL.db_connection import get_db
 from app.models.ingredients import Ingredients
 from app.models.alias_names import AliasNames
 from app.models.base import Base
@@ -115,16 +112,3 @@ def seed_ingredients(db):
         "garlic": garlic.ingredient_id
     }
 
-@pytest.fixture(scope="function")
-def client(db):
-
-    def override_get_db():
-        yield db
-
-    app.dependency_overrides[get_db] = override_get_db
-
-    try:
-        with TestClient(app) as test_client:
-            yield test_client
-    finally:
-        app.dependency_overrides.pop(get_db, None)
