@@ -1,51 +1,9 @@
 from unittest.mock import Mock
 
 import pytest
-from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.models.recipe import Recipe
-from app.models.recipe_ingredients import RecipeIngredient
 from app.services.recipe_recommendation import RECOMMEND_QUERY, recommend_recipes
-
-
-@pytest.fixture
-def recipes(db, seed_ingredients):
-    # The production materialized view is outside Base.metadata.
-    db.execute(text("""
-        CREATE TEMP TABLE ingredient_statistics (
-            ingredient_id BIGINT PRIMARY KEY,
-            idf_weight NUMERIC NOT NULL
-        ) ON COMMIT DROP
-    """))
-    db.execute(
-        text("INSERT INTO ingredient_statistics VALUES (:id, :weight)"),
-        [
-            {"id": ingredient_id, "weight": 3 if name == "tomato" else 1}
-            for name, ingredient_id in seed_ingredients.items()
-        ],
-    )
-    for recipe_id, title, names in [
-        (1, "Soup", ["tomato", "onion", "potato", "garlic"]),
-        (2, "Salad", ["tomato", "onion"]),
-        (3, "Roast", ["onion", "potato"]),
-        (4, "Dip", ["tomato", "onion"]),
-        (5, "Dip", ["tomato", "onion"]),
-        (6, "Mash", ["potato"]),
-    ]:
-        db.add(Recipe(
-            recipe_id=recipe_id,
-            recipe_title=title,
-            recipe_ingredients=[
-                RecipeIngredient(
-                    ingredient_id=seed_ingredients[name],
-                    raw_ingredient_name=name,
-                )
-                for name in names
-            ],
-        ))
-    db.flush()
-    return seed_ingredients
 
 
 def test_weighted_matches_and_ranking(db, recipes):

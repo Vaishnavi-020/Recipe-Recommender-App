@@ -2,9 +2,15 @@ import os
 
 import pytest
 from dotenv import load_dotenv
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 
+from fastapi.testclient import TestClient
+
+from app.ETL.db_connection import get_db
+from app.main import app
+from app.models.recipe import Recipe
+from app.models.recipe_ingredients import RecipeIngredient
 from app.models.ingredients import Ingredients
 from app.models.alias_names import AliasNames
 from app.models.base import Base
@@ -112,3 +118,55 @@ def seed_ingredients(db):
         "garlic": garlic.ingredient_id
     }
 
+
+@pytest.fixture(scope="function")
+def client(db):
+    def override_get_db():
+        yield db
+
+    app.dependency_overrides[get_db] = override_get_db
+
+    try:
+        with TestClient(app) as test_client:
+            yield test_client
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+
+
+@pytest.fixture
+def recipes(db, seed_ingredients):
+    # The production materialized view is outside Base.metadata.
+    db.execute(text("""
+        CREATE TEMP TABLE ingredient_statistics (
+            ingredient_id BIGINT PRIMARY KEY,
+            idf_weight NUMERIC NOT NULL
+        ) ON COMMIT DROP
+    """))
+    db.execute(
+        text("INSERT INTO ingredient_statistics VALUES (:id, :weight)"),
+        [
+            {"id": ingredient_id, "weight": 3 if name == "tomato" else 1}
+            for name, ingredient_id in seed_ingredients.items()
+        ],
+    )
+    for recipe_id, title, names in [
+        (1, "Soup", ["tomato", "onion", "potato", "garlic"]),
+        (2, "Salad", ["tomato", "onion"]),
+        (3, "Roast", ["onion", "potato"]),
+        (4, "Dip", ["tomato", "onion"]),
+        (5, "Dip", ["tomato", "onion"]),
+        (6, "Mash", ["potato"]),
+    ]:
+        db.add(Recipe(
+            recipe_id=recipe_id,
+            recipe_title=title,
+            recipe_ingredients=[
+                RecipeIngredient(
+                    ingredient_id=seed_ingredients[name],
+                    raw_ingredient_name=name,
+                )
+                for name in names
+            ],
+        ))
+    db.flush()
+    return seed_ingredients

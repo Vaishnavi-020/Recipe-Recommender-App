@@ -1,22 +1,4 @@
-import pytest
-from fastapi.testclient import TestClient
-
-from app.ETL.db_connection import get_db
-from app.main import app
-
-
-@pytest.fixture(scope="function")
-def client(db):
-    def override_get_db():
-        yield db
-
-    app.dependency_overrides[get_db] = override_get_db
-
-    try:
-        with TestClient(app) as test_client:
-            yield test_client
-    finally:
-        app.dependency_overrides.pop(get_db, None)
+﻿import pytest
 
 
 def test_search_ingredient_success(
