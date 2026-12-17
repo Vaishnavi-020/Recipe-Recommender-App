@@ -113,13 +113,20 @@ def test_invalid_pagination(client, field, value):
     assert response.json()["detail"][0]["loc"] == ["query", field]
 
 
-def test_recipe_instructions(client, db):
+@pytest.mark.parametrize("cuisine, instructions, minutes", [
+    ("Indian", "Rinse lentils. Simmer until soft.", 30),
+    (None, "Simmer until soft.", 30),
+    ("Indian", None, 30),
+    ("Indian", "Simmer until soft.", None),
+    (None, None, None),
+])
+def test_recipe_instructions(client, db, cuisine, instructions, minutes):
     db.add(Recipe(
         recipe_id=42,
         recipe_title="Dal",
-        cuisine="Indian",
-        instructions="Rinse lentils. Simmer until soft.",
-        total_time_minutes=30,
+        cuisine=cuisine,
+        instructions=instructions,
+        total_time_minutes=minutes,
     ))
     db.flush()
     response = client.get(INSTRUCTIONS, params={"recipe_id": 42})
@@ -127,9 +134,9 @@ def test_recipe_instructions(client, db):
     assert response.json() == {
         "recipe_id": 42,
         "recipe_title": "Dal",
-        "cuisine": "Indian",
-        "instructions": "Rinse lentils. Simmer until soft.",
-        "total_time": 30,
+        "cuisine": cuisine,
+        "instructions": instructions,
+        "total_time": minutes,
     }
 
 
