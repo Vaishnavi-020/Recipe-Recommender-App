@@ -17,5 +17,5 @@ def like_recipe(recipe_id:int,
 def unlike_recipe(recipe_id:int,
                   user:Users=Depends(get_current_user),
                   db:Session=Depends(get_db)):
-    unlike_recipe_service(recipe_id,user.user_id,db)
+    return unlike_recipe_service(recipe_id,user.user_id,db)
 
