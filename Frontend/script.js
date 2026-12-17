@@ -1,454 +1,308 @@
-
-// ----------------------------------
-// API CONFIGURATION
-// ----------------------------------
-
 const API_BASE = "http://127.0.0.1:8000";
+const $ = id => document.getElementById(id);
+const selected = new Map();
+let token = sessionStorage.getItem("token");
+let profile = null;
+let page = 1;
+let recommendationVersion = 0;
+let searchVersion = 0;
+let searchTimer;
+let detailVersion = 0;
+let saving = false;
+let profileVersion = 0;
 
-const SEARCH_API = `${API_BASE}/ingredients/search`;
-const RECOMMEND_API = `${API_BASE}/recipes/recommend`;
+function element(tag, text, className = "") {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    node.className = className;
+    return node;
+}
 
+function button(label, action, className) {
+    const node = element("button", label, className);
+    node.onclick = action;
+    return node;
+}
 
-// Declaring Variables
-let currentPage = 1;
-let pageSize = 10;
-let totalPages = 0;
-let totalRecipes = 0;
+async function request(path, options = {}, protectedRoute = false) {
+    const session = token;
+    if (protectedRoute) options.headers = { Authorization: "Bearer " + session };
+    const response = await fetch(API_BASE + path, options);
+    const data = await response.json().catch(() => null);
+    if (protectedRoute && session !== token) throw new Error("Session changed.");
+    if (protectedRoute && (response.status === 401 || data?.detail === "No user found")) {
+        logout();
+        $("notice").textContent = "Session expired. Please log in again.";
+        throw new Error($("notice").textContent);
+    }
+    if (!response.ok) {
+        const detail = data?.detail;
+        throw new Error(Array.isArray(detail) ? detail.map(d => d.msg).join(" ") :
+            detail || "Request failed (" + response.status + "). Please try again.");
+    }
+    return data;
+}
 
-// ----------------------------------
-// DOM ELEMENTS
-// ----------------------------------
+function postJSON(body) {
+    return { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body) };
+}
 
-const searchInput = document.getElementById("ingredientSearch");
-const searchResults = document.getElementById("searchResults");
-const selectedContainer = document.getElementById("selectedIngredients");
-const recommendBtn = document.getElementById("recommendBtn");
-const recipeResults = document.getElementById("recipeResults");
-const recipeCount = document.getElementById("recipeCount");
-const clearSearch = document.getElementById("clearSearch");
-const pagination = document.getElementById("pagination");
-const prevBtn = document.getElementById("prevBtn");
-const nextBtn = document.getElementById("nextBtn");
-const pageNumbers = document.getElementById("pageNumbers");
-// ----------------------------------
-// STATE
-// ----------------------------------
-
-// Store selected ingredients using their database IDs.
-
-let selectedIngredients = new Map();
-
-let debounceTimer;
-
-
-// ----------------------------------
-// 1. SEARCH INGREDIENTS
-// ----------------------------------
-
-searchInput.addEventListener("input", () => {
-
-    clearTimeout(debounceTimer);
-
-    const query = searchInput.value.trim();
-
-    if (query.length < 2) {
-        searchResults.innerHTML = "";
+function search() {
+    clearTimeout(searchTimer);
+    const version = ++searchVersion;
+    const query = $("ingredientSearch").value.trim();
+    const list = $("searchResults");
+    list.replaceChildren();
+    if (!query) return;
+    if (selected.size >= 100) {
+        list.textContent = "Remove an ingredient to add another (limit 100).";
         return;
     }
-
-    debounceTimer = setTimeout(() => {
-        searchIngredients(query);
-    }, 300);
-
-});
-
-
-async function searchIngredients(query) {
-
-    try {
-
-        searchResults.innerHTML = "<p>Searching...</p>";
-
-        const response = await fetch(
-            `${SEARCH_API}?q=${encodeURIComponent(query)}`
-        );
-
-        if (!response.ok) {
-            throw new Error(`HTTP Error: ${response.status}`);
-        }
-
-        const data = await response.json();
-
-        console.log("API Response:", data);
-
-        displaySearchResults(data.results);
-
-    } catch (error) {
-
-        console.error("Search Error:", error);
-
-        searchResults.innerHTML =
-            "<p>Unable to search ingredients.</p>";
-
-    }
-
-}
-
-
-// ----------------------------------
-// 2. DISPLAY SEARCH RESULTS
-// ----------------------------------
-
-function displaySearchResults(ingredients) {
-
-    searchResults.innerHTML = "";
-
-    if (ingredients.length === 0) {
-        searchResults.innerHTML =
-            "<p>No matching ingredients found.</p>";
-        return;
-    }
-
-    ingredients.forEach(ingredient => {
-
-        // Don't show ingredients already selected.
-
-        if (selectedIngredients.has(ingredient.ingredient_id)) {
-            return;
-        }
-
-        const item = document.createElement("div");
-        item.className = "ingredient-option";
-
-        const name = document.createElement("span");
-        name.textContent = ingredient.canonical_name;
-
-        const button = document.createElement("button");
-        button.textContent = "+ Add";
-
-        button.addEventListener("click", () => {
-            addIngredient(ingredient);
-        });
-
-        item.appendChild(name);
-        item.appendChild(button);
-
-        searchResults.appendChild(item);
-
-    });
-
-}
-
-
-// ----------------------------------
-// 3. ADD INGREDIENT
-// ----------------------------------
-
-function addIngredient(ingredient) {
-
-    const id = ingredient.ingredient_id;
-
-    if (selectedIngredients.has(id)) {
-        return;
-    }
-
-    selectedIngredients.set(id, ingredient);
-
-    displaySelectedIngredients();
-
-    // Refresh search results to remove selected item.
-
-    displaySearchResultsFromCurrentQuery();
-
-}
-
-
-// ----------------------------------
-// 4. DISPLAY SELECTED INGREDIENTS
-// ----------------------------------
-
-function displaySelectedIngredients() {
-
-    selectedContainer.innerHTML = "";
-
-    if (selectedIngredients.size === 0) {
-
-        selectedContainer.innerHTML =
-            '<p class="empty-message">No ingredients selected yet.</p>';
-
-    }
-
-    selectedIngredients.forEach((ingredient, id) => {
-
-        const chip = document.createElement("div");
-        chip.className = "ingredient-chip";
-
-        const name = document.createElement("span");
-        name.textContent = ingredient.canonical_name;
-
-        const removeButton = document.createElement("button");
-        removeButton.className = "remove-chip";
-        removeButton.textContent = "×";
-
-        removeButton.addEventListener("click", () => {
-            removeIngredient(id);
-        });
-
-        chip.appendChild(name);
-        chip.appendChild(removeButton);
-
-        selectedContainer.appendChild(chip);
-
-    });
-
-    // Enable recommendation only if at least one ingredient exists.
-
-    recommendBtn.disabled = selectedIngredients.size === 0;
-
-}
-
-
-// ----------------------------------
-// 5. REMOVE INGREDIENT
-// ----------------------------------
-
-function removeIngredient(id) {
-
-    selectedIngredients.delete(id);
-
-    displaySelectedIngredients();
-
-    displaySearchResultsFromCurrentQuery();
-
-}
-
-
-// ----------------------------------
-// 6. REFRESH SEARCH RESULTS
-// ----------------------------------
-
-function displaySearchResultsFromCurrentQuery() {
-
-    const query = searchInput.value.trim();
-
-    if (query.length >= 2) {
-        searchIngredients(query);
-    }
-
-}
-
-
-// ----------------------------------
-// 7. CLEAR SEARCH
-// ----------------------------------
-
-clearSearch.addEventListener("click", () => {
-
-    searchInput.value = "";
-    searchResults.innerHTML = "";
-
-});
-
-
-// ----------------------------------
-// 8. GET RECIPE RECOMMENDATIONS
-// ----------------------------------
-recommendBtn.addEventListener("click", async () => {
-
-    if (selectedIngredients.size === 0) {
-        return;
-    }
-
-    currentPage = 1;
-
-    await fetchRecommendations(currentPage);
-
-});
-
-async function fetchRecommendations(page) {
-
-    recommendBtn.disabled = true;
-    prevBtn.disabled = true;
-    nextBtn.disabled = true;
-
-    try {
-
-        recommendBtn.disabled = true;
-        recommendBtn.textContent = "Finding Recipes...";
-
-        recipeResults.innerHTML =
-            "<p>Finding recipes for you...</p>";
-
-        const ingredientIds = Array.from(
-            selectedIngredients.keys()
-        );
-
-        const response = await fetch(
-            `${RECOMMEND_API}?page=${page}&page_size=${pageSize}`,
-            {
-                method: "POST",
-
-                headers: {
-                    "Content-Type": "application/json"
-                },
-
-                body: JSON.stringify({
-                    ingredient_ids: ingredientIds
-                })
+    list.textContent = "Searching…";
+    searchTimer = setTimeout(async () => {
+        try {
+            const { results } = await request("/ingredients/search?q=" + encodeURIComponent(query));
+            if (version !== searchVersion) return;
+            list.textContent = results.length ? "" : "No matching ingredients.";
+            for (const item of results) {
+                const { ingredient_id: id, canonical_name: name, matched_name: alias } = item;
+                const label = alias === name ? name : name + " (" + alias + ")";
+                const option = button(label, () => {
+                    selected.set(id, name);
+                    clearSearch();
+                    renderSelection();
+                }, "ingredient-option");
+                option.disabled = selected.has(id);
+                option.append(element("span", option.disabled ? "Added" : "+ Add"));
+                list.append(option);
             }
-        );
-
-        if (!response.ok) {
-            throw new Error(`HTTP Error: ${response.status}`);
+        } catch (error) {
+            if (version === searchVersion) list.textContent = error.message;
         }
-
-        const data = await response.json();
-
-        console.log("Recommendation Response:", data);
-
-        // Update pagination buttons
-        updatePagination(data);
-
-        // Display recipes for the current page
-        displayRecipes(data.results);
-
-
-    } catch (error) {
-
-        console.error("Recommendation Error:", error);
-
-        recipeResults.innerHTML =
-            "<p>Unable to fetch recommendations. Please try again.</p>";
-
-    } finally {
-
-        recommendBtn.disabled = selectedIngredients.size === 0;
-        recommendBtn.textContent = "Find Recipes";
-
-    }
-
+    }, 250);
 }
 
-prevBtn.addEventListener("click", () => {
+function clearSearch() {
+    $("ingredientSearch").value = "";
+    search();
+    $("ingredientSearch").focus();
+}
 
-    if (currentPage > 1) {
-        fetchRecommendations(currentPage - 1);
+function renderSelection() {
+    ++recommendationVersion;
+    $("recipeResults").textContent = "Select ingredients and click Find Recipes.";
+    $("recipeCount").textContent = "";
+    $("pagination").classList.add("hidden");
+    $("recommendBtn").disabled = !selected.size;
+    const chips = $("selectedIngredients");
+    chips.textContent = selected.size ? "" : "No ingredients selected yet.";
+    for (const [id, name] of selected) {
+        const chip = button(name + " ×", () => {
+            selected.delete(id);
+            renderSelection();
+            search();
+        }, "ingredient-chip");
+        chip.setAttribute("aria-label", "Remove " + name);
+        chips.append(chip);
     }
+}
 
-});
+function actions(id) {
+    const row = element("div", "", "actions");
+    const like = button("♡ Like", () => toggleLike(id));
+    like.dataset.recipe = id;
+    row.append(button("Instructions", () => instructions(id), "primary"), like);
+    return row;
+}
 
-nextBtn.addEventListener("click", () => {
+function recipeCard(recipe) {
+    const card = element("article", "", "recipe-card");
+    card.append(
+        element("h3", recipe.recipe_name),
+        element("p", recipe.match_percentage + "% match", "match"),
+        element("p", recipe.matched_count + " of " + recipe.total_ingredients + " available"),
+        element("p", "Have: " + (recipe.matched_ingredients.join(", ") || "None")),
+        element("p", recipe.can_make_now ? "Ready to cook" :
+            "Missing (" + recipe.missing_count + "): " + recipe.missing_ingredients.join(", ")),
+        actions(recipe.recipe_id)
+    );
+    return card;
+}
 
-    if (currentPage < totalPages) {
-        fetchRecommendations(currentPage + 1);
+async function recommend(target) {
+    const version = ++recommendationVersion;
+    $("recommendBtn").disabled = true;
+    $("recipeCount").textContent = "Finding recipes…";
+    $("pagination").classList.add("hidden");
+    try {
+        const data = await request("/recipes/recommend?page=" + target + "&page_size=10",
+            postJSON({ ingredient_ids: [...selected.keys()] }));
+        if (version !== recommendationVersion) return;
+        page = data.page;
+        $("recipeCount").textContent = data.total_recipes + " recipes found";
+        $("recipeResults").replaceChildren(...data.results.map(recipeCard));
+        if (!data.results.length) $("recipeResults").textContent = "Try a different ingredient combination.";
+        $("pageInfo").textContent = "Page " + page + " of " + data.total_pages;
+        $("prevBtn").disabled = page <= 1;
+        $("nextBtn").disabled = page >= data.total_pages;
+        $("pagination").classList.toggle("hidden", data.total_pages <= 1);
+        updateLikes();
+        document.querySelector(".recipe-section").scrollIntoView();
+    } catch (error) {
+        if (version !== recommendationVersion) return;
+        $("recipeCount").textContent = error.message;
+        $("recipeResults").replaceChildren(button("Retry", () => recommend(target)));
+    } finally {
+        if (version === recommendationVersion) $("recommendBtn").disabled = false;
     }
+}
 
-});
+async function instructions(id) {
+    const version = ++detailVersion;
+    $("title").textContent = "Instructions";
+    $("meta").textContent = "";
+    $("steps").textContent = "Loading…";
+    $("details").showModal();
+    try {
+        const recipe = await request("/recipes/instructions?recipe_id=" + id);
+        if (version !== detailVersion) return;
+        $("title").textContent = recipe.recipe_title;
+        $("meta").textContent = recipe.cuisine + " · " + recipe.total_time + " min";
+        $("steps").textContent = recipe.instructions;
+    } catch (error) {
+        if (version === detailVersion) $("steps").textContent = error.message;
+    }
+}
 
+function updateLikes() {
+    const ids = new Set(profile?.liked_recipes.map(r => r.recipe_id));
+    for (const control of document.querySelectorAll("[data-recipe]")) {
+        const liked = ids.has(Number(control.dataset.recipe));
+        control.textContent = liked ? "♥ Unlike" : "♡ Like";
+        control.setAttribute("aria-pressed", String(liked));
+        control.disabled = saving;
+    }
+}
 
+function renderAccount() {
+    $("account").textContent = token ? "My profile" : "Log in";
+    $("signup").hidden = Boolean(token);
+    $("identity").textContent = profile ? profile.username + " · " + profile.email : "";
+    const list = $("likes");
+    list.textContent = profile ? (profile.liked_recipes.length ? "" : "No liked recipes yet.") : "";
+    for (const recipe of profile?.liked_recipes || []) {
+        const card = element("article", "");
+        card.append(element("h4", recipe.recipe_title), element("p", recipe.cuisine),
+            actions(recipe.recipe_id));
+        list.append(card);
+    }
+    updateLikes();
+}
 
-// ----------------------------------
-// 9. DISPLAY RECOMMENDED RECIPES
-// ----------------------------------
+async function refreshProfile() {
+    const version = ++profileVersion;
+    const session = token;
+    $("profileError").textContent = "Loading profile…";
+    try {
+        const user = await request("/user/profile", {}, true);
+        if (session !== token || version !== profileVersion) return;
+        profile = user;
+        $("profileError").textContent = "";
+        $("notice").textContent = "";
+        renderAccount();
+    } catch (error) {
+        if (session !== token || version !== profileVersion) return;
+        $("profileError").textContent = error.message;
+        $("notice").textContent = "Could not load likes. Open My profile to retry.";
+    }
+}
 
+async function toggleLike(id) {
+    if (!token) return showAuth(false);
+    if (saving) return;
+    saving = true;
+    updateLikes();
+    const session = token;
+    try {
+        if (!profile) await refreshProfile();
+        if (!profile || token !== session) return;
+        const liked = profile.liked_recipes.some(r => r.recipe_id === id);
+        await request("/recipe/" + id + (liked ? "/dislike" : "/like"),
+            { method: liked ? "DELETE" : "PUT" }, true);
+        profile = null;
+        renderAccount();
+        await refreshProfile();
+    } catch (error) {
+        if (session === token) {
+            $("profileError").textContent = error.message;
+            $("notice").textContent = error.message;
+        }
+    } finally {
+        saving = false;
+        updateLikes();
+    }
+}
 
-function displayRecipes(recipes) {
+function logout() {
+    token = profile = null;
+    sessionStorage.removeItem("token");
+    $("profile").close();
+    $("notice").textContent = "";
+    renderAccount();
+}
 
-    recipeResults.innerHTML = "";
+function showAuth(signup) {
+    $("nameField").hidden = $("name").disabled = !signup;
+    $("password").autocomplete = signup ? "new-password" : "current-password";
+    $("authTitle").textContent = $("submit").textContent = signup ? "Sign up" : "Log in";
+    $("switch").textContent = signup ? "Use existing account" : "Create account";
+    $("authError").textContent = "";
+    $("auth").showModal();
+}
 
-    recipeCount.textContent =
-        `${totalRecipes} recipes found`;
-
-    if (recipes.length === 0) {
-
-        recipeResults.innerHTML =
-            "<p>No recipes found for these ingredients.</p>";
-
+$("credentials").onsubmit = async event => {
+    event.preventDefault();
+    const email = $("email").value.trim();
+    const password = $("password").value;
+    const username = $("name").value.trim();
+    const signup = !$("name").disabled;
+    if (signup && !username) {
+        $("authError").textContent = "Enter a username.";
         return;
     }
+    $("submit").disabled = $("switch").disabled = true;
+    $("authError").textContent = "";
+    try {
+        // OAuth2 expects the email in the username form field.
+        const result = signup ? await request("/user/signup", postJSON({ username, email, password })) :
+            await request("/user/login", { method: "POST", body: new URLSearchParams({ username: email, password }) });
+        token = result.access_token;
+        sessionStorage.setItem("token", token);
+        $("auth").close();
+        renderAccount();
+        await refreshProfile();
+    } catch (error) {
+        $("authError").textContent = error.message;
+    } finally {
+        $("submit").disabled = $("switch").disabled = false;
+    }
+};
 
-    recipes.forEach(recipe => {
-
-        const card = document.createElement("div");
-        card.className = "recipe-card";
-
-        // Recipe name
-        const title = document.createElement("h3");
-        title.textContent = recipe.recipe_name;
-
-        // Match percentage
-        const percentage = document.createElement("p");
-        percentage.className = "match";
-        percentage.textContent =
-            `${recipe.match_percentage}% Match`;
-
-        // Matched ingredients
-        const matched = document.createElement("p");
-        matched.textContent =
-            `Available ingredients: ${
-                recipe.matched_ingredients.join(", ") || "None"
-            }`;
-
-        // Missing ingredients
-        const missing = document.createElement("p");
-        missing.textContent =
-            `Missing ingredients: ${
-                recipe.missing_ingredients.join(", ") || "None"
-            }`;
-
-        // Ingredient statistics
-        const stats = document.createElement("p");
-        stats.textContent =
-            `${recipe.matched_count} / ${recipe.total_ingredients} ingredients available`;
-
-        // Can make now status
-        const status = document.createElement("p");
-
-        if (recipe.can_make_now) {
-
-            status.textContent = "You can make this recipe now!";
-            status.style.color = "green";
-
-        } else {
-
-            status.textContent =
-                `You need ${recipe.missing_count} more ingredients`;
-
-            status.style.color = "#d97706";
-
-        }
-
-        // Append everything to the card
-        card.appendChild(title);
-        card.appendChild(percentage);
-        card.appendChild(stats);
-        card.appendChild(matched);
-        card.appendChild(missing);
-        card.appendChild(status);
-
-        recipeResults.appendChild(card);
-
-    });
-
-}
-
-
-// UPDATE PAGINATION
-function updatePagination(data) {
-
-    // Update pagination state
-    currentPage = data.page;
-    totalPages = data.total_pages;
-    totalRecipes = data.total_recipes;
-
-    // Display current page information
-    pageInfo.textContent =
-        `Page ${currentPage} of ${totalPages}`;
-
-    // Disable Previous button on first page
-    prevBtn.disabled = currentPage <= 1;
-
-    // Disable Next button on last page
-    nextBtn.disabled = currentPage >= totalPages;
-
-}
+for (const close of document.querySelectorAll(".close")) close.onclick = () => close.closest("dialog").close();
+$("auth").onclose = () => $("credentials").reset();
+$("account").onclick = () => {
+    if (!token) return showAuth(false);
+    $("profile").showModal();
+    if (!saving) refreshProfile();
+};
+$("switch").onclick = () => showAuth($("name").disabled);
+$("signup").onclick = () => showAuth(true);
+$("logout").onclick = logout;
+$("ingredientSearch").oninput = search;
+$("clearSearch").onclick = clearSearch;
+$("recommendBtn").onclick = () => recommend(1);
+$("prevBtn").onclick = () => recommend(page - 1);
+$("nextBtn").onclick = () => recommend(page + 1);
+renderAccount();
+if (token) refreshProfile();

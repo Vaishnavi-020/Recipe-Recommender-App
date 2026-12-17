@@ -13,13 +13,13 @@
     <header class="navbar">
         <div class="logo">Recipe<span>Finder</span></div>
         <nav>
-            <a href="#">Home</a>
-            <a href="#">Discover</a>
-            <a href="#">My Recipes</a>
+            <button id="account">Log in</button>
+            <button id="signup" class="primary">Sign up</button>
         </nav>
     </header>
 
     <main class="container">
+        <p id="notice" role="status"></p>
 
         <section class="hero">
             <h1>What would you like to cook today?</h1>
@@ -33,7 +33,7 @@
             <div class="search-box">
                 <input
                     type="text"
-                    id="ingredientSearch"
+                    id="ingredientSearch" aria-label="Search ingredients" maxlength="100"
                     placeholder="Search ingredients... e.g. onion, tomato"
                     autocomplete="off"
                 >
@@ -41,7 +41,7 @@
             </div>
 
             <!-- Dynamic search results -->
-            <div id="searchResults" class="search-results"></div>
+            <div id="searchResults" aria-live="polite" class="search-results"></div>
 
             <div class="selected-section">
                 <h3>Selected Ingredients</h3>
@@ -65,7 +65,7 @@
 
     <div class="section-heading">
         <h2>Recommended Recipes</h2>
-        <span id="recipeCount"></span>
+        <span id="recipeCount" role="status"></span>
     </div>
 
     <div id="recipeResults" class="recipe-grid">
@@ -75,7 +75,7 @@
     </div>
 
     <!-- Pagination controls -->
-    <div id="pagination" class="pagination">
+    <div id="pagination" class="pagination hidden">
 
         <button id="prevBtn" disabled>
             Previous
@@ -84,7 +84,6 @@
 
     <span id="pageInfo"></span>
 
-        <div id="pageNumbers" class="page-numbers"></div>
 
         <button id="nextBtn" disabled>
             Next
@@ -97,6 +96,34 @@
 
     </main>
 
+    <dialog id="auth" aria-labelledby="authTitle">
+        <button class="close">Close</button>
+        <h2 id="authTitle"></h2>
+        <form id="credentials">
+            <label id="nameField">Username<input id="name" autocomplete="nickname" required></label>
+            <label>Email<input id="email" type="email" autocomplete="email" required></label>
+            <label>Password<input id="password" type="password" required></label>
+            <p id="authError" role="alert"></p>
+            <button class="primary" id="submit"></button>
+            <button type="button" id="switch"></button>
+        </form>
+    </dialog>
+    <dialog id="profile" aria-labelledby="profileTitle">
+        <button class="close">Close</button>
+        <h2 id="profileTitle">My profile</h2>
+        <p id="identity"></p>
+        <button id="logout">Log out</button>
+        <h3>Liked recipes</h3>
+        <p role="alert" id="profileError"></p>
+        <div id="likes"></div>
+    </dialog>
+    <dialog id="details" aria-labelledby="title">
+        <button class="close">Close</button>
+        <h2 id="title"></h2>
+        <p class="meta" id="meta"></p>
+        <p id="steps" aria-live="polite"></p>
+    </dialog>
+
     <footer>
         <p>RecipeFinder | Discover something delicious.</p>
     </footer>
@@ -105,3 +132,4 @@
 
 </body>
 </html>
+
