@@ -12,14 +12,6 @@ The system uses IDF-weighted ingredient matching, ingredient alias normalization
 
 The application is containerized using Docker and can be launched using Docker Compose without manually configuring the backend dependencies or PostgreSQL database.
 
-### Docker Hub Images
-
-| Service | Docker Hub Repository | Version |
-|---------|-----------------------|---------|
-| FastAPI Backend | [recipe-recommendation](https://hub.docker.com/repository/docker/vaishnavi0020/recipe-recommendation) | 1.0 |
-| PostgreSQL Database | [recipe_data](https://hub.docker.com/repository/docker/vaishnavi0020/recipe_data) | 1.0 |
-
-
 ---
 
 ## 📌 Project Overview
@@ -285,120 +277,44 @@ These techniques reduce redundant computation and support efficient database-dri
 
 ## 🐳 Run Using Docker (Recommended)
 
-The application is available as pre-built Docker images on Docker Hub.
+Run these commands from the repository root with Docker Engine and Docker Compose installed.
+Compose builds two images from the current checkout, one for FastAPI and one for PostgreSQL. Only the API is published on localhost.
 
-Docker Compose manages the backend and database services, allowing users to run the application without manually installing Python dependencies or configuring PostgreSQL.
+### Configure authentication
 
-### Prerequisites
+Keep your existing `.env` if it already contains a private `SECRET_KEY`. Otherwise generate a random
+key, for example with `openssl rand -hex 32`, and put it in the root `.env` file.
 
-- Docker Desktop or Docker Engine.
-- Docker Compose.
-- Git.
+```dotenv
+SECRET_KEY=replace-with-your-generated-key
+JWT_ALGORITHM=HS256
+ACCESS_TOKEN_EXPIRE_MINUTES=30
+```
 
-### Docker Hub Images
+Compose sets the database URL internally. The database uses local demo credentials and has no published port.
 
-| Service | Docker Hub Repository | Version |
-|---------|-----------------------|---------|
-| FastAPI Backend | [recipe-recommendation](https://hub.docker.com/repository/docker/vaishnavi0020/recipe-recommendation) | 1.0 |
-| PostgreSQL Database | [recipe_data](https://hub.docker.com/repository/docker/vaishnavi0020/recipe_data) | 1.0 |
-
-### Step 1: Clone the Repository
+### Build and start
 
 ```bash
-git clone https://github.com/Vaishnavi-020/Recipe-Recommender-App.git
+docker compose -f docker_compose.yaml up -d --build --wait
 ```
+
+Explore the API in [Swagger UI](http://127.0.0.1:8000/docs) or [ReDoc](http://127.0.0.1:8000/redoc).
+
+PostgreSQL 18 loads the demo SQL on first startup with an empty volume. Before FastAPI starts,
+the backend creates missing tables, including users and liked recipes. Existing volumes keep their
+data. This step does not migrate existing columns or reload the demo dataset.
+
+### Inspect or stop the app
 
 ```bash
-cd Recipe-Recommender-App
+docker compose -f docker_compose.yaml ps
+docker compose -f docker_compose.yaml logs -f
+docker compose -f docker_compose.yaml down
 ```
 
-### Step 2: Pull the Docker Images
-
-```bash
-docker compose -f docker_compose.yaml pull
-```
-
-### Step 3: Start the Application
-
-```bash
-docker compose -f docker_compose.yaml up -d
-```
-
-Docker Compose manages:
-
-- Backend and database container creation.
-- Container networking.
-- Database environment configuration.
-- Persistent database storage.
-- Database initialization.
-- Service startup dependencies.
-
-### Step 4: Verify Running Containers
-
-```bash
-docker ps
-```
-
-### Step 5: Access the Application
-
-| Service | URL |
-|---------|-----|
-| Backend API | http://localhost:8000 |
-| Swagger UI | http://localhost:8000/docs |
-| ReDoc | http://localhost:8000/redoc |
-
-Swagger UI can be used to interact with and test the available API endpoints.
-
-### Docker Architecture
-
-```mermaid
-flowchart TD
-    A[Docker Hub]
-    A -->|Pull Backend Image| B[FastAPI Container]
-    A -->|Pull Database Image| C[PostgreSQL Container]
-
-    subgraph Docker Compose
-        B <-->|Internal Docker Network| C
-        C --- D[(Persistent Volume)]
-    end
-
-    E[Browser / API Client] <-->|Port 8000| B
-```
-
-### Useful Docker Commands
-
-View running services:
-
-```bash
-docker compose ps
-```
-
-View application logs:
-
-```bash
-docker compose logs -f
-```
-
-Restart services:
-
-```bash
-docker compose restart
-```
-
-Stop the application:
-
-```bash
-docker compose down
-```
-
-Reset the application database:
-
-```bash
-docker compose down -v
-docker compose up -d
-```
-
-> Warning: The `-v` option removes Compose-managed named volumes and permanently deletes the database data stored in those volumes.
+The last command keeps the demo volume. Adding `-v` permanently deletes the stored recipes,
+accounts and likes.
 
 ---
 
