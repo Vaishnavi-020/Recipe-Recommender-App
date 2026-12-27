@@ -94,4 +94,33 @@ def search_ingredients(db:Session,query:str,limit:int=10,)->list[dict]:
                     })
                     seen_ids.add(ingredient.ingredient_id)
 
+    # Also match the start of later words, e.g. "cheese" in
+    # "indian cottage cheese", after existing exact and prefix matches.
+    if len(results) < limit and len(query) >= 2:
+        names = select(
+            Ingredients.ingredient_id, Ingredients.canonical_name,
+            Ingredients.canonical_name.label("matched_name")
+        ).union_all(
+            select(Ingredients.ingredient_id, Ingredients.canonical_name,
+                   AliasNames.alias_name)
+            .join(AliasNames, AliasNames.ingredient_id == Ingredients.ingredient_id)
+        ).subquery()
+        matches = (
+            select(names)
+            .where(func.lower(names.c.matched_name).contains(" " + query, autoescape=True))
+            .where(names.c.ingredient_id.not_in(list(seen_ids)))
+            .distinct(names.c.ingredient_id)
+            .order_by(names.c.ingredient_id,
+                      (names.c.matched_name == names.c.canonical_name).desc(),
+                      names.c.matched_name)
+            .limit(limit - len(results))
+        )
+        for row in db.execute(matches):
+            results.append({
+                "ingredient_id": row.ingredient_id,
+                "canonical_name": row.canonical_name,
+                "matched_name": row.matched_name,
+                "match_type": "partial" if row.matched_name == row.canonical_name else "partial_alias",
+            })
+
     return results[:limit]
