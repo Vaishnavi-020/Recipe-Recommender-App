@@ -296,7 +296,7 @@ Compose sets the database URL internally. The database uses local demo credentia
 ### Build and start
 
 ```bash
-docker compose -f docker_compose.yaml up -d --build --wait
+docker compose up -d --build --wait
 ```
 
 Explore the API in [Swagger UI](http://127.0.0.1:8000/docs) or [ReDoc](http://127.0.0.1:8000/redoc).
@@ -308,9 +308,9 @@ data. This step does not migrate existing columns or reload the demo dataset.
 ### Inspect or stop the app
 
 ```bash
-docker compose -f docker_compose.yaml ps
-docker compose -f docker_compose.yaml logs -f
-docker compose -f docker_compose.yaml down
+docker compose ps
+docker compose logs
+docker compose down
 ```
 
 The last command keeps the demo volume. Adding `-v` permanently deletes the stored recipes,
