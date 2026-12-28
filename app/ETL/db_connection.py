@@ -7,7 +7,7 @@ database_url=DATABASE_URL
 if not database_url:
     raise ValueError("DATABASE_URL not found in .env file")
 
-engine=create_engine(database_url)
+engine=create_engine(database_url, pool_pre_ping=True)
 SessionLocal=sessionmaker(bind=engine)
 
 def get_db():

@@ -1,4 +1,6 @@
-const API_BASE = "http://127.0.0.1:8000";
+const API_BASE = ["localhost", "127.0.0.1"].includes(location.hostname)
+    ? "http://127.0.0.1:8000"
+    : "https://recipe-recommender-api-9vex.onrender.com";
 const $ = id => document.getElementById(id);
 const selected = new Map();
 let token = sessionStorage.getItem("token");
